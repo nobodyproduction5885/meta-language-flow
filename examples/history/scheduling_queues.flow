@@ -1,0 +1,57 @@
+# Task scheduling and message queue example demonstrating Flow's async capabilities
+
+# Schedule tasks with different patterns
+morning_backup = schedule_at("06:00", "daily_backup")
+hourly_sync = schedule("hourly", "data_sync")
+delayed_cleanup = schedule_in(3600, "cleanup_temp_files")
+frequent_check = cron("*/15 * * * *", "health_check")
+
+# Log scheduled tasks
+print("Scheduled: " + morning_backup["task"])
+print("Scheduled: " + hourly_sync["task"])
+print("Scheduled: " + delayed_cleanup["task"])
+print("Scheduled: " + frequent_check["task"])
+
+# Message queue operations
+task_queue = queue_create("background_tasks")
+
+# Send messages to queue
+queue_send(task_queue, { task: "process_upload", file: "user_data.csv" })
+queue_send(task_queue, { task: "send_email", to: "admin@example.com", subject: "Daily Report" })
+queue_send(task_queue, { task: "generate_report", date: "2025-10-26" })
+
+# Check queue size
+queue_length = queue_size(task_queue)
+print("Tasks in queue: " + queue_length)
+
+# Process queue
+processed_count = 0
+for item in range(queue_length):
+  message = queue_receive(task_queue)
+  if message:
+    print("Processing: " + message["task"])
+    processed_count = processed_count + 1
+
+print("Processed " + processed_count + " messages")
+
+# Redis operations (if available)
+cache = redis_connect("localhost:6379")
+
+# Store cached data
+redis_set(cache, "app:config:version", "2.1.0", ttl: 3600)
+redis_set(cache, "user:42:profile", json_dump({ name: "Alice", role: "admin" }), ttl: 1800)
+
+# Retrieve from cache
+version = redis_get(cache, "app:config:version")
+if version:
+  print("Cached version: " + version)
+
+# Write scheduling info to file
+schedule_info = {
+  tasks_scheduled: 4,
+  queue_length: queue_length,
+  processed: processed_count,
+  timestamp: sh("date") capture -> r; r["stdout"]
+}
+
+write("scheduler_status.json", json_dump(schedule_info))

@@ -1,0 +1,2 @@
+write "must-not-exist-without-acknowledgement" to "harmless.txt"
+delete "later-destructive.txt"

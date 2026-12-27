@@ -1,0 +1,64 @@
+# Advanced templating example demonstrating Flow's template capabilities
+
+# Template context data
+context = {
+  app_name: "MyApp",
+  version: "2.1.0",
+  author: "DevTeam",
+  environment: "production",
+  port: 3000,
+  workers: 4
+}
+
+# Render config template
+config_template = """
+name: {{ app_name }}
+version: {{ version }}
+environment: {{ environment }}
+server:
+  port: {{ port }}
+  workers: {{ workers }}
+author: {{ author }}
+timestamp: 2025-10-26
+"""
+
+config_output = template_string(config_template, context)
+write("config.yaml", config_output)
+
+# Render email template
+email_template = """
+Dear {{ recipient }},
+
+Welcome to {{ app_name }} v{{ version }}!
+
+We're excited to have you on board.
+Your environment is: {{ environment }}
+
+Best regards,
+{{ author }}
+"""
+
+# Create multiple from template
+recipients = ["alice@example.com", "bob@example.com", "charlie@example.com"]
+
+for recipient in recipients:
+  email_context = context | "recipient": recipient
+  email = template_string(email_template, email_context)
+  write("emails/" + recipient + ".txt", email)
+
+# Render template from file
+user_template_html = template_file("templates/user_profile.html", {
+  username: "alice",
+  profile_url: "https://example.com/alice",
+  join_date: "2025-01-15"
+})
+
+write("user_profile.html", user_template_html)
+
+# String interpolation
+timestamp = sh("date") capture -> r; r["stdout"]
+interpolated = interpolate("Generated on {{ timestamp }} by {{ app_name }}", 
+                          timestamp: timestamp, 
+                          app_name: "FlowTemplates")
+
+print(interpolated)

@@ -1,0 +1,7 @@
+# Flow has no required runtime dependencies.
+# Optional dependency groups are declared in pyproject.toml:
+#   .[http]     requests
+#   .[formats]  Markdown, PyYAML, TOML readers/writers
+#   .[async]    aiofiles
+#   .[all]      all optional runtime packages
+#   .[dev]      local validation and development tools

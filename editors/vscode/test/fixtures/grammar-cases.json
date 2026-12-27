@@ -1,0 +1,46 @@
+[
+  {
+    "name": "workflow declaration",
+    "lines": ["workflow label(prefix, value):"],
+    "expect": [
+      { "line": 0, "text": "workflow", "scope": "keyword.control.flow" },
+      { "line": 0, "text": "label", "scope": "entity.name.function.workflow.flow" }
+    ]
+  },
+  {
+    "name": "comment markers and operators stay inside strings",
+    "lines": ["message = \"# | (quoted) \\\"value\\\"\" # actual comment"],
+    "expect": [
+      { "line": 0, "text": "# | (quoted) \\\"value\\\"", "scope": "string.quoted.double.flow" },
+      { "line": 0, "text": "# actual comment", "scope": "comment.line.number-sign.flow" }
+    ]
+  },
+  {
+    "name": "pipeline call and capture",
+    "lines": ["content | replace(\"ERROR\", \"warning\") -> result"],
+    "expect": [
+      { "line": 0, "text": "|", "scope": "keyword.operator.pipeline.flow" },
+      { "line": 0, "text": "replace", "scope": "entity.name.function.flow" },
+      { "line": 0, "text": "->", "scope": "keyword.operator.capture.flow" }
+    ]
+  },
+  {
+    "name": "extension namespace",
+    "lines": ["response = selected_http.fetch(\"https://preview.invalid/#part\")"],
+    "expect": [
+      { "line": 0, "text": "selected_http", "scope": "entity.name.namespace.flow" },
+      { "line": 0, "text": ".", "scope": "punctuation.accessor.flow" },
+      { "line": 0, "text": "fetch", "scope": "entity.name.function.flow" },
+      { "line": 0, "text": "https://preview.invalid/#part", "scope": "string.quoted.double.flow" }
+    ]
+  },
+  {
+    "name": "multiline literal",
+    "lines": ["template = \"\"\"# literal", "value | still_literal", "\"\"\" # comment"],
+    "expect": [
+      { "line": 0, "text": "# literal", "scope": "string.quoted.multi.double.flow" },
+      { "line": 1, "text": "value | still_literal", "scope": "string.quoted.multi.double.flow" },
+      { "line": 2, "text": "# comment", "scope": "comment.line.number-sign.flow" }
+    ]
+  }
+]

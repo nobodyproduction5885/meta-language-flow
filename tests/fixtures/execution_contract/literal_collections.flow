@@ -1,0 +1,4 @@
+json_dump(["alpha", 2, True, None])
+json_dump(("beta", 3))
+json_dump({"count": 4, "key": "value"})
+json_dump({"first", "second"})

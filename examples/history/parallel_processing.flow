@@ -1,0 +1,32 @@
+# Parallel processing example demonstrating Flow's async capabilities
+
+# Process multiple files in parallel
+def process_log_file(filepath):
+  read filepath -> content
+  errors = content | grep("[ERROR]") | count()
+  return { file: filepath, error_count: errors }
+
+log_files = files("*.log", "logs/")
+results = async_map(process_log_file, log_files, workers=4)
+
+# Output results
+for result in results:
+  print(result["file"] + ": " + result["error_count"] + " errors")
+
+# Parallel for loop without collecting results
+def backup_file(filepath):
+  timestamp = sh("date +%Y%m%d_%H%M%S") capture -> r; r["stdout"]
+  cp(filepath, "backups/" + timestamp + "/" + filepath)
+
+parallel_for(backup_file, files("*.important"), workers=4)
+
+# Concurrent task execution
+def fetch_data(): http_get("https://api.example.com/data")
+def process_cache(): read("cache.json")
+def check_health(): sh("ping -c 1 localhost")
+
+tasks = [fetch_data, process_cache, check_health]
+concurrent_results = concurrent_exec(tasks)
+
+print("Parallel processing completed")
+write("parallel_results.json", json_dump(concurrent_results))

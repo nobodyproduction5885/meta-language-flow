@@ -1,0 +1,5 @@
+# Run one deterministic local shell builtin with an explicit timeout.
+
+output = sh("echo flow-core", timeout=5)
+write output to "shell-output.txt"
+print "Wrote shell-output.txt"

@@ -1,0 +1,114 @@
+# Automated System Health Monitoring & Alert Pipeline
+# Comprehensive system diagnostics with alerting and reporting
+
+print "� Starting System Health Diagnostics..."
+
+# Configuration
+thresholds = json_load('{"cpu_load": 3.0, "memory": 85, "disk": 90, "processes": 100}')
+timestamp = sh("date +%Y%m%d_%H%M%S")
+make dir "health_reports"
+make dir "health_alerts"
+
+health_report = "System Health Report\n"
+health_report = health_report + "Generated: " + timestamp + "\n"
+health_report = health_report + "==============================\n\n"
+
+alerts = []
+
+# 1. CPU/Load Analysis
+print "📊 Analyzing CPU and system load..."
+run "uptime" capture -> uptime_result
+uptime_text = uptime_result.stdout
+uptime_text | grep("load average") -> load_line
+load_line | replace("load average:", "") -> load_str
+load_parts = load_str | split(",")
+
+if len(load_parts) > 0:
+  current_load = float(load_parts[0])
+  if current_load > thresholds["cpu_load"]:
+    print "🚨 HIGH LOAD: " + str(current_load)
+    alerts.append("HIGH_CPU_LOAD_" + str(current_load))
+  health_report = health_report + "System Load: " + str(current_load) + "\n"
+
+# 2. Memory Analysis
+print "💾 Analyzing memory usage..."
+run "free -m" capture -> mem_result
+mem_text = mem_result.stdout
+mem_lines = mem_text | split("\n")
+
+for line in mem_lines:
+  if line | grep("Mem:", "i") | ok():
+    parts = line | split()
+    if len(parts) > 2:
+      total = float(parts[1])
+      used = float(parts[2])
+      mem_percent = (used * 100) / total
+      
+      if mem_percent > thresholds["memory"]:
+        print "⚠️  HIGH MEMORY: " + str(mem_percent) + "%"
+        alerts.append("HIGH_MEMORY_" + str(mem_percent))
+      
+      health_report = health_report + "Memory Usage: " + str(mem_percent) + "% (" + str(used) + "/" + str(total) + " MB)\n"
+
+# 3. Disk Space Analysis
+print "💿 Analyzing disk space..."
+run "df -h /" capture -> disk_result
+disk_text = disk_result.stdout
+disk_text | grep("[0-9]%") -> disk_lines
+
+for line in disk_lines:
+  if ok(line):
+    health_report = health_report + "Disk: " + line + "\n"
+    if disk_text | grep("9[0-9]%") | ok():
+      print "🚨 CRITICAL DISK SPACE!"
+      alerts.append("DISK_CRITICAL")
+
+# 4. Process Count Analysis
+print "🔢 Analyzing process count..."
+run "ps aux" capture -> proc_result
+proc_count = proc_result.stdout | count()
+
+if proc_count > thresholds["processes"]:
+  print "⚠️  HIGH PROCESS COUNT: " + str(proc_count)
+  alerts.append("HIGH_PROCESS_COUNT_" + str(proc_count))
+
+health_report = health_report + "Process Count: " + str(proc_count) + "\n"
+
+# 5. Network connectivity
+print "🌐 Checking network connectivity..."
+run "ping -c 1 8.8.8.8" capture -> ping_result
+if ping_result.stdout | grep("0 received") | ok():
+  print "🚨 NETWORK UNREACHABLE!"
+  alerts.append("NETWORK_DOWN")
+  health_report = health_report + "Network Status: DOWN\n"
+else:
+  health_report = health_report + "Network Status: OK\n"
+
+# 6. Generate alert files
+if len(alerts) > 0:
+  print "\n🚨 ALERTS GENERATED: " + json_dump(alerts)
+  alert_json = json_dump({"timestamp": timestamp, "alerts": alerts}, indent=2)
+  write ("health_alerts/alerts_" + timestamp + ".json") alert_json
+  
+  # Create alert summary
+  alert_summary = "SYSTEM ALERTS\n"
+  alert_summary = alert_summary + timestamp + "\n"
+  alert_summary = alert_summary + "============\n"
+  for alert in alerts:
+    alert_summary = alert_summary + "- " + alert + "\n"
+  
+  write ("health_alerts/summary_" + timestamp + ".txt") alert_summary
+else:
+  print "✅ All systems healthy!"
+
+# 7. Generate health report
+health_report = health_report + "\n==============================\n"
+health_report = health_report + "Alert Count: " + str(len(alerts)) + "\n"
+
+write ("health_reports/health_" + timestamp + ".txt") health_report
+
+# 8. Archive reports
+tar_create ("health_reports_" + timestamp + ".tar.gz") "health_reports/" "gz"
+print "📦 Reports archived: health_reports_" + timestamp + ".tar.gz"
+
+print "✅ Health check complete!"

@@ -1,0 +1,7 @@
+workflow outer(path):
+  rm(path)
+
+workflow rm(path):
+  move path to "moved.txt"
+
+outer("victim.txt")

@@ -1,0 +1,4 @@
+workflow cleanup():
+  delete "victim.txt"
+
+write "safe" to "safe.txt"

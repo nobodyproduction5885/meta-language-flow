@@ -1,0 +1,120 @@
+{
+  "name": "flow-language-tools-private",
+  "displayName": "Flow Language Tools (Private Preview)",
+  "description": "Unpublished local VS Code client for the Flow authoring service.",
+  "version": "0.0.0-private.1",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=20.19.0",
+    "vscode": "^1.90.0"
+  },
+  "main": "./dist/src/extension.js",
+  "activationEvents": [
+    "onLanguage:flow",
+    "onCommand:flow.restartLanguageServer",
+    "onCommand:flow.showLanguageServerOutput"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "flow",
+        "aliases": [
+          "Flow",
+          "flow"
+        ],
+        "extensions": [
+          ".flow"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "flow",
+        "scopeName": "source.flow",
+        "path": "./syntaxes/flow.tmLanguage.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "flow.restartLanguageServer",
+        "title": "Flow: Restart Language Server",
+        "category": "Flow"
+      },
+      {
+        "command": "flow.showLanguageServerOutput",
+        "title": "Flow: Show Language Server Output",
+        "category": "Flow"
+      }
+    ],
+    "configuration": {
+      "title": "Flow",
+      "properties": {
+        "flow.executablePath": {
+          "type": "string",
+          "default": "flow",
+          "scope": "machine-overridable",
+          "description": "Local Flow executable used only to start `flow lsp --stdio`."
+        },
+        "flow.serverArguments": {
+          "type": "array",
+          "default": [],
+          "scope": "machine-overridable",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 8,
+          "description": "Additional documented Flow LSP arguments. Version 1 accepts none; transport arguments are managed by the client."
+        },
+        "flow.trace.server": {
+          "type": "string",
+          "enum": [
+            "off",
+            "messages",
+            "verbose"
+          ],
+          "default": "off",
+          "scope": "window",
+          "description": "Trace LSP messages locally in the Flow output channel. Source text may be visible when verbose tracing is explicitly enabled."
+        },
+        "flow.previewCompletions": {
+          "type": "boolean",
+          "default": true,
+          "scope": "window",
+          "description": "Request preview completion candidates from a compatible Flow server."
+        },
+        "flow.format.enable": {
+          "type": "boolean",
+          "default": true,
+          "scope": "window",
+          "description": "Enable explicit document formatting requests. Format on save remains controlled by VS Code and is not enabled here."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "clean": "node ./scripts/clean.mjs",
+    "build": "npm run clean && tsc -p tsconfig.json",
+    "lint": "eslint src test scripts eslint.config.mjs",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "test:extension-host": "node ./scripts/run-extension-host.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "audit": "npm audit --audit-level=high"
+  },
+  "dependencies": {
+    "vscode-languageclient": "9.0.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "20.17.30",
+    "@types/vscode": "1.90.0",
+    "eslint": "10.8.1",
+    "globals": "17.10.0",
+    "typescript": "5.5.4",
+    "typescript-eslint": "8.67.0",
+    "vscode-oniguruma": "2.0.1",
+    "vscode-textmate": "9.3.2"
+  }
+}

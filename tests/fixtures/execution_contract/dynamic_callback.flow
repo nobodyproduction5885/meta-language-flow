@@ -1,0 +1,4 @@
+workflow callback(value):
+  return value
+
+async_map(callback, ["payload"])

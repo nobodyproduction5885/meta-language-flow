@@ -1,0 +1,8 @@
+# List Flow files in the current directory and write a plain-text inventory.
+
+workflow inventory_text(directory, pattern):
+  return files(pattern, dir=directory)
+    | join(", ")
+
+inventory_text(".", "*.flow") | write("workflow-files.txt")
+print "Wrote workflow-files.txt"

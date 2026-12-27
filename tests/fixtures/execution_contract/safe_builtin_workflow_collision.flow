@@ -1,0 +1,5 @@
+workflow outer(value):
+  return len(value)
+
+workflow len(value):
+  return value

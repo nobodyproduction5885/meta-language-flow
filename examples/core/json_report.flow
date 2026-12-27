@@ -1,0 +1,6 @@
+# Serialize a small structured result to a local JSON file.
+
+report = {"status": "ok", "processed": 3}
+json_dump(report)
+  | write("report.json")
+print "Wrote report.json"

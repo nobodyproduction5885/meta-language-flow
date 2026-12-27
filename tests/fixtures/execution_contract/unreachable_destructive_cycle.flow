@@ -1,0 +1,8 @@
+workflow first():
+  second()
+
+workflow second():
+  first()
+  delete "victim.txt"
+
+print "safe"

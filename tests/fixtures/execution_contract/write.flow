@@ -1,0 +1,1 @@
+write "fixture payload" to "written.txt"

@@ -1,0 +1,192 @@
+# Configuration Management & Multi-Environment Deployment
+# Manage app configs across dev, staging, and production environments
+
+print "⚙️  Configuration Management Pipeline"
+
+timestamp = sh("date +%Y%m%d_%H%M%S")
+make dir "config_deployments"
+make dir "config_deployments/dev"
+make dir "config_deployments/staging"
+make dir "config_deployments/prod"
+make dir "config_deployments/backups"
+
+# Environment-specific configuration templates
+environments = json_load('''
+{
+  "dev": {
+    "database_url": "postgres://localhost:5432/myapp_dev",
+    "log_level": "DEBUG",
+    "cache_enabled": false,
+    "api_timeout": 30,
+    "debug": true
+  },
+  "staging": {
+    "database_url": "postgres://staging-db:5432/myapp_staging",
+    "log_level": "INFO",
+    "cache_enabled": true,
+    "api_timeout": 60,
+    "debug": false
+  },
+  "prod": {
+    "database_url": "postgres://prod-db:5432/myapp_prod",
+    "log_level": "WARN",
+    "cache_enabled": true,
+    "api_timeout": 120,
+    "debug": false
+  }
+}
+''')
+
+# Validation rules
+validation_rules = json_load('''
+{
+  "database_url": {"required": true, "pattern": "postgres://"},
+  "log_level": {"required": true, "allowed": ["DEBUG", "INFO", "WARN", "ERROR"]},
+  "cache_enabled": {"required": true, "type": "boolean"},
+  "api_timeout": {"required": true, "min": 10, "max": 300}
+}
+''')
+
+deployment_log = "Configuration Deployment Log\n"
+deployment_log = deployment_log + "Timestamp: " + timestamp + "\n"
+deployment_log = deployment_log + "=====================================\n\n"
+
+validation_errors = []
+deployed_configs = []
+
+# Process each environment
+for env_name in environments:
+  print "\n🔧 Processing environment: " + env_name
+  config = environments[env_name]
+  
+  # Backup existing config if present
+  backup_file = "config_deployments/backups/" + env_name + "_backup_" + timestamp + ".json"
+  if exists("config_deployments/" + env_name + "/config.json"):
+    cp ("config_deployments/" + env_name + "/config.json") backup_file
+    print "  📦 Backed up previous config"
+  
+  # Validate configuration
+  config_valid = true
+  env_errors = []
+  
+  for key in validation_rules:
+    rule = validation_rules[key]
+    
+    # Check required fields
+    if rule.get("required") and not ok(config.get(key)):
+      env_errors.append("Missing required field: " + key)
+      config_valid = false
+    
+    # Validate patterns
+    if ok(config.get(key)):
+      value = config[key]
+      
+      if rule.get("pattern"):
+        if value | grep(rule["pattern"]) | ok():
+          pass
+        else:
+          env_errors.append("Invalid format for " + key + ": " + str(value))
+          config_valid = false
+  
+  if config_valid:
+    print "  ✅ Configuration validation passed"
+    deployment_log = deployment_log + "[" + env_name + "] ✅ Validation passed\n"
+    
+    # Generate environment-specific files
+    # 1. JSON config
+    config_json = json_dump(config, indent=2)
+    write ("config_deployments/" + env_name + "/config.json") config_json
+    
+    # 2. Shell environment file (.env)
+    env_file = "# Generated for " + env_name + " environment\n"
+    env_file = env_file + "# Timestamp: " + timestamp + "\n"
+    for key in config:
+      value = config[key]
+      env_file = env_file + "export " + key | replace("_", "-") + "=" + json_dump(value) + "\n"
+    
+    write ("config_deployments/" + env_name + "/.env") env_file
+    
+    # 3. YAML representation (simple fallback)
+    yaml_content = "# Configuration for " + env_name + "\n"
+    yaml_content = yaml_content + "environment: " + env_name + "\n"
+    yaml_content = yaml_content + "generated: " + timestamp + "\n"
+    yaml_content = yaml_content + "settings:\n"
+    for key in config:
+      yaml_content = yaml_content + "  " + key + ": " + json_dump(config[key]) + "\n"
+    
+    write ("config_deployments/" + env_name + "/config.yaml") yaml_content
+    
+    # 4. Documentation file
+    doc = "# Configuration for " + env_name + " Environment\n\n"
+    doc = doc + "Generated: " + timestamp + "\n\n"
+    doc = doc + "## Database Configuration\n"
+    doc = doc + "URL: " + config["database_url"] + "\n\n"
+    doc = doc + "## Logging\n"
+    doc = doc + "Level: " + config["log_level"] + "\n\n"
+    doc = doc + "## Cache\n"
+    doc = doc + "Enabled: " + json_dump(config["cache_enabled"]) + "\n\n"
+    doc = doc + "## Timeouts\n"
+    doc = doc + "API Timeout: " + str(config["api_timeout"]) + " seconds\n"
+    
+    write ("config_deployments/" + env_name + "/README.md") doc
+    
+    deployed_configs.append({
+      "environment": env_name,
+      "status": "deployed",
+      "timestamp": timestamp,
+      "files": ["config.json", ".env", "config.yaml", "README.md"]
+    })
+    
+    print "  📄 Generated config.json, .env, config.yaml"
+    
+  else:
+    print "  ❌ Configuration validation failed"
+    deployment_log = deployment_log + "[" + env_name + "] ❌ Validation FAILED:\n"
+    for error in env_errors:
+      deployment_log = deployment_log + "    - " + error + "\n"
+      validation_errors.append({"environment": env_name, "error": error})
+
+# Generate deployment summary
+print "\n📊 Generating deployment summary..."
+
+summary = "Deployment Summary\n"
+summary = summary + "==================\n"
+summary = summary + "Timestamp: " + timestamp + "\n"
+summary = summary + "Successful: " + str(len(deployed_configs)) + "\n"
+summary = summary + "Failed: " + str(len(validation_errors)) + "\n\n"
+
+summary = summary + "Deployed Environments:\n"
+for deploy in deployed_configs:
+  summary = summary + "✅ " + deploy["environment"] + " - " + deploy["status"] + "\n"
+  for file in deploy["files"]:
+    summary = summary + "   └─ " + file + "\n"
+
+if len(validation_errors) > 0:
+  summary = summary + "\nValidation Errors:\n"
+  for error in validation_errors:
+    summary = summary + "❌ " + error["environment"] + ": " + error["error"] + "\n"
+
+write ("config_deployments/deployment_summary.txt") summary
+write ("config_deployments/deployment_log_" + timestamp + ".txt") deployment_log
+
+# Export deployment report as JSON
+report = json_dump({
+  "timestamp": timestamp,
+  "total_environments": len(environments),
+  "successfully_deployed": len(deployed_configs),
+  "validation_errors": len(validation_errors),
+  "deployments": deployed_configs,
+  "errors": validation_errors
+}, indent=2)
+
+write ("config_deployments/deployment_report_" + timestamp + ".json") report
+
+# Create compressed archive
+zip_create ("config_deployment_" + timestamp + ".zip") "config_deployments/"
+print "📦 Archive created: config_deployment_" + timestamp + ".zip"
+
+print "\n✅ Configuration deployment complete!"
+if len(validation_errors) == 0:
+  print "🎉 All environments configured successfully!"
+else:
+  print "⚠️  Some environments had validation errors. Check deployment_report_*.json"

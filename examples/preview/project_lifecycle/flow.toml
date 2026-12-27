@@ -1,0 +1,42 @@
+[project]
+schema_version = "1.0"
+name = "project-lifecycle"
+version = "0.1.0"
+description = "A small, auditable canonical Flow project example."
+default_entry = "main"
+
+[entries]
+cleanup = "flows/cleanup.flow"
+main = "flows/main.flow"
+
+[locking]
+required = true
+path = "flow.project.lock.json"
+
+[extensions]
+lockfile = "flow.extensions.lock.json"
+sources = []
+
+[policy]
+path = "flow.policy.toml"
+
+[runtime]
+working_dir = "workspace"
+shell_timeout = 10
+
+[environment.FLOW_PROJECT_MODE]
+value = "preview"
+secret = false
+required = false
+
+[environment.FLOW_DEMO_TOKEN]
+from_env = "FLOW_DEMO_TOKEN"
+secret = true
+required = false
+
+[profiles.audit]
+default_entry = "cleanup"
+
+[profiles.audit.runtime]
+working_dir = "audit-workspace"
+shell_timeout = 5

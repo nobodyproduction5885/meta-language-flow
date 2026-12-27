@@ -1,0 +1,8 @@
+[policy]
+destructive = "allow-with-acknowledgement"
+incomplete_plan = "deny"
+schema_version = "1.0"
+
+[filesystem]
+read_roots = []
+write_roots = ["audit-workspace/outputs", "workspace/outputs"]

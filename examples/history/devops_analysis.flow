@@ -1,0 +1,85 @@
+# DevOps Log Analysis & Incident Response with Flow
+# Analyze application logs, identify issues, and generate actionable reports
+
+print "🔍 Starting DevOps Log Analysis Pipeline..."
+
+# Setup directories
+make dir "analysis"
+make dir "reports"
+make dir "alerts"
+
+# Configuration
+timestamp = sh("date +%Y%m%d_%H%M%S")
+config = json_load('{"critical_threshold": 5, "error_threshold": 20, "warning_threshold": 50}')
+
+# Initialize tracking
+summary_stats = {}
+
+# Process each log file
+for logfile in files("logs/*.log"):
+  print "📄 Processing " + logfile
+  read logfile -> content
+  
+  # Count different severity levels
+  content | grep("CRITICAL") | count() -> critical_count
+  content | grep("ERROR") | grep("CRITICAL", "i") -> errors_only
+  errors_only | count() -> error_count
+  content | grep("WARNING") | count() -> warning_count
+  content | grep("INFO") | count() -> info_count
+  
+  # Store statistics
+  summary_stats[logfile] = {
+    "critical": critical_count,
+    "error": error_count,
+    "warning": warning_count,
+    "info": info_count
+  }
+  
+  # Extract errors with line numbers
+  content | line_number() | grep("(CRITICAL|ERROR)") -> numbered_errors
+  
+  # Save detailed analysis
+  write ("analysis/" + logfile + "_analysis.txt") numbered_errors
+  
+  # Alert generation for critical issues
+  if critical_count > config["critical_threshold"]:
+    print "🚨 CRITICAL ALERT: " + logfile + " has " + str(critical_count) + " critical errors"
+    content | grep("CRITICAL") | write("alerts/critical_" + logfile + "_" + timestamp + ".txt")
+    
+    # Extract error context (3 lines around critical errors)
+    content | grep("CRITICAL") | append("reports/incident_log.txt")
+  
+  if error_count > config["error_threshold"]:
+    print "⚠️  HIGH ERROR COUNT: " + str(error_count) + " errors in " + logfile
+    content | grep("ERROR") | head(10) | write("analysis/top_errors_" + logfile + ".txt")
+  
+  if warning_count > config["warning_threshold"]:
+    print "⚠️  WARNING: " + str(warning_count) + " warnings in " + logfile
+
+print "\n📊 Generating comprehensive reports..."
+
+# Create JSON summary report
+summary_json = json_dump(summary_stats, indent=2)
+write "reports/analysis_summary.json" summary_json
+
+# Create HTML report
+html_report = "<html><head><title>Log Analysis Report</title></head><body>"
+html_report = html_report + "<h1>DevOps Log Analysis Report</h1>"
+html_report = html_report + "<p>Generated: " + timestamp + "</p>"
+html_report = html_report + "<h2>Summary Statistics</h2>"
+
+for file in summary_stats:
+  stats = summary_stats[file]
+  html_report = html_report + "<div><strong>" + file + "</strong>: "
+  html_report = html_report + str(stats["critical"]) + " critical, "
+  html_report = html_report + str(stats["error"]) + " errors</div>"
+
+html_report = html_report + "</body></html>"
+write "reports/analysis_report.html" html_report
+
+# Archive results
+zip_create "reports/analysis_" + timestamp + ".zip" "reports/"
+
+print "✅ Analysis complete!"
+print "📍 Reports: " + json_dump(files("reports/*"))
+print "🚨 Alerts: " + json_dump(files("alerts/*"))

@@ -1,0 +1,3 @@
+connection = {}
+condition = {}
+db_delete(connection, "items", condition)

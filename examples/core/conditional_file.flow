@@ -1,0 +1,16 @@
+# Read a fixture only when it exists, then replace the selected output.
+
+workflow replace_output(path, content):
+  if exists(path):
+    delete path
+  write content to path
+  return
+
+if exists("input.txt"):
+  read "input.txt" -> content
+  selected = content + " handled"
+else:
+  selected = "missing"
+
+replace_output("conditional-output.txt", selected)
+print "Wrote conditional-output.txt"

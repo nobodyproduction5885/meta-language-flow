@@ -1,0 +1,9 @@
+# Select deterministic rows from a local CSV fixture and write a new CSV file.
+
+workflow select_rows(rows, first_index, second_index):
+  return [rows[first_index], rows[second_index]]
+
+rows = csv_read("inventory.csv")
+selected = select_rows(rows, 0, second_index=2)
+csv_write("selected.csv", selected)
+print "Wrote selected.csv"

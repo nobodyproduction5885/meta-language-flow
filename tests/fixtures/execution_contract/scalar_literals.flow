@@ -1,0 +1,4 @@
+json_dump("payload")
+json_dump(7)
+json_dump(True)
+json_dump(None)

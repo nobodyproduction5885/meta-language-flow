@@ -1,0 +1,11 @@
+# Build a compact error report from a local log file.
+
+workflow select_errors(content):
+  return content
+    | grep("ERROR")
+    | tail(100)
+
+make dir "reports"
+read "server.log" -> logs
+select_errors(logs) | write("reports/errors.txt")
+print "Wrote reports/errors.txt"

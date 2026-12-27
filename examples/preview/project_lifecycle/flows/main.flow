@@ -1,0 +1,3 @@
+message = "canonical project lifecycle ready"
+write("outputs/main-output.txt", message)
+print message

@@ -1,0 +1,135 @@
+# Web Scraping & Data Extraction with Flow
+# Extract structured data from web content and generate reports
+
+print "🕷️  Starting Web Scraping Pipeline..."
+
+timestamp = sh("date +%Y%m%d_%H%M%S")
+make dir "scraped_data"
+make dir "scraped_data/raw"
+make dir "scraped_data/processed"
+
+# Configuration for scraping targets
+targets = json_load('''[
+  {"name": "tech_news", "url": "https://example.com/news/tech", "selectors": ["h2", "p"]},
+  {"name": "job_listings", "url": "https://example.com/jobs", "selectors": [".job-title", ".company"]},
+  {"name": "product_catalog", "url": "https://example.com/products", "selectors": [".price", ".title"]}
+]''')
+
+results = []
+errors = []
+
+# Process each target
+for target in targets:
+  print "🌐 Scraping: " + target["name"] + " from " + target["url"]
+  
+  # Fetch content (using curl as fallback for requests)
+  run ('curl -s "' + target["url"] + '"') capture -> response
+  
+  if response.code == 0:
+    content = response.stdout
+    
+    # Save raw content
+    write ("scraped_data/raw/" + target["name"] + "_" + timestamp + ".html") content
+    
+    # Extract data using pattern matching
+    item_count = content | grep("<div") | count()
+    print "  Found " + str(item_count) + " potential items"
+    
+    # Extract titles
+    content | grep("h2>") | replace("<h2>", "") | replace("</h2>", "") -> titles
+    title_count = titles | count()
+    
+    # Extract links
+    content | grep("href=") | replace('href="', "") | replace('"', "") -> links
+    
+    # Extract prices (if present)
+    prices = content | grep("\\$[0-9]+") | count()
+    
+    # Create structured output
+    data_record = {
+      "target": target["name"],
+      "timestamp": timestamp,
+      "url": target["url"],
+      "items_found": item_count,
+      "titles_extracted": title_count,
+      "links_found": links | count(),
+      "prices_found": prices
+    }
+    
+    results.append(data_record)
+    print "  ✅ Extracted " + str(title_count) + " titles, " + str(links | count()) + " links"
+    
+    # Save processed results
+    processed_json = json_dump({
+      "target": target["name"],
+      "extracted_at": timestamp,
+      "titles": titles | split("\n"),
+      "link_count": links | count()
+    }, indent=2)
+    
+    write ("scraped_data/processed/" + target["name"] + "_" + timestamp + ".json") processed_json
+    
+  else:
+    print "  ❌ Failed to fetch " + target["name"]
+    errors.append({"target": target["name"], "status": response.code})
+
+# Generate scraping report
+print "\n📊 Generating scraping report..."
+
+report = "Web Scraping Report\n"
+report = report + "Generated: " + timestamp + "\n"
+report = report + "================================\n\n"
+report = report + "Summary:\n"
+report = report + "Total Targets: " + str(len(targets)) + "\n"
+report = report + "Successful: " + str(len(results)) + "\n"
+report = report + "Failed: " + str(len(errors)) + "\n\n"
+
+report = report + "Detailed Results:\n"
+report = report + "================\n"
+
+for result in results:
+  report = report + "\nTarget: " + result["target"] + "\n"
+  report = report + "  URL: " + result["url"] + "\n"
+  report = report + "  Items Found: " + str(result["items_found"]) + "\n"
+  report = report + "  Titles: " + str(result["titles_extracted"]) + "\n"
+  report = report + "  Links: " + str(result["links_found"]) + "\n"
+  report = report + "  Prices: " + str(result["prices_found"]) + "\n"
+
+if len(errors) > 0:
+  report = report + "\n\nErrors:\n"
+  report = report + "=======\n"
+  for error in errors:
+    report = report + "- " + error["target"] + " (Status: " + str(error["status"]) + ")\n"
+
+write ("scraped_data/scraping_report_" + timestamp + ".txt") report
+
+# Export summary as JSON
+summary_json = json_dump({
+  "timestamp": timestamp,
+  "targets_processed": len(targets),
+  "successful": len(results),
+  "failed": len(errors),
+  "results": results
+}, indent=2)
+
+write ("scraped_data/scraping_summary_" + timestamp + ".json") summary_json
+
+# Create CSV export
+csv_data = []
+for result in results:
+  csv_data.append({
+    "target": result["target"],
+    "url": result["url"],
+    "items": result["items_found"],
+    "titles": result["titles_extracted"],
+    "links": result["links_found"]
+  })
+
+csv_write ("scraped_data/scraping_results_" + timestamp + ".csv") csv_data
+
+# Archive all scraped data
+zip_create ("scraped_" + timestamp + ".zip") "scraped_data/"
+print "📦 Archive created: scraped_" + timestamp + ".zip"
+
+print "✅ Web scraping complete!"
+print "📊 Results saved in scraped_data/ directory"

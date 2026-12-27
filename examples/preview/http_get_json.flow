@@ -1,0 +1,5 @@
+# Preview: execute only with the deterministic fake HTTP client used by tests.
+
+response = http_get("https://preview.invalid/api/message", timeout=5)
+write("http-get-json-result.json", json_dump(response))
+print "Wrote http-get-json-result.json"

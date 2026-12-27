@@ -1,0 +1,5 @@
+workflow outer(path):
+  return rm(path)
+
+workflow rm(path):
+  return path

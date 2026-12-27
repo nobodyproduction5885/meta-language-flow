@@ -1,0 +1,7 @@
+workflow cleanup():
+  delete "victim.txt"
+
+workflow outer():
+  cleanup()
+
+outer()

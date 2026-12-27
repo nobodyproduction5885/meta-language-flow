@@ -1,0 +1,29 @@
+# Advanced database example demonstrating Flow's database capabilities
+
+# Connect to a database
+db = db_connect("sqlite:///data.db")
+
+# Build and execute queries
+users_query = sql_query("SELECT * FROM users WHERE age > ?", 18)
+results = db_query(db, users_query)
+
+# Insert operations
+user_data = {
+  name: "Alice Johnson",
+  email: "alice@example.com",
+  age: 28,
+  joined: "2025-10-26"
+}
+insert_result = db_insert(db, "users", user_data)
+
+# Update operations
+update_data = { status: "active", last_seen: "2025-10-26" }
+where_clause = { id: 42 }
+update_result = db_update(db, "users", update_data, where_clause)
+
+# Delete operations
+delete_result = db_delete(db, "sessions", { expired: true })
+
+# Log results
+print("Database operations completed")
+write("db_results.json", json_dump(results))

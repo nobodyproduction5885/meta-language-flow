@@ -1,0 +1,9 @@
+# Simple "Hello Flow" example
+print "Hello from Flow! 👋"
+
+# Demonstrate both syntax styles
+name = "World"
+print "Declarative: Hello " + name
+
+# Pipeline style
+name | replace("World", "Universe") | print

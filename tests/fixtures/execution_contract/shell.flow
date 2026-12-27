@@ -1,0 +1,1 @@
+sh("echo execution-contract-fixture", timeout=1)

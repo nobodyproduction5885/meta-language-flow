@@ -1,0 +1,84 @@
+# Data Migration & ETL Pipeline with Flow
+# Real-world enterprise data migration with validation and rollback
+
+print "🚀 Starting Enterprise Data Migration..."
+
+# Configuration and backup
+timestamp = sh("date +%Y%m%d_%H%M%S")
+make dir "migration"
+make dir "migration/backups"
+make dir "migration/logs"
+
+# Backup source data
+print "📦 Creating source data backup..."
+cp "source_data.csv" ("migration/backups/source_" + timestamp + ".csv")
+
+# Load source data with transformation rules
+read "source_data.csv" -> raw_data
+config = json_load('{"email_domain": "newcompany.com", "encrypt_ssn": false}')
+
+# Parse CSV and track migrations
+csv_read("source_data.csv") -> users
+migrated = []
+errors = []
+migration_log = "Data Migration Log - " + timestamp + "\n"
+
+print "📊 Processing " + str(len(users)) + " records..."
+
+for user in users:
+  # Validation checks
+  if ok(user.get("email")) and ok(user.get("id")):
+    # Email domain migration
+    user_email = user["email"]
+    user_email | replace("@oldcompany.com", "@" + config["email_domain"]) -> user_email
+    user["email"] = user_email
+    
+    # Phone format standardization
+    if ok(user.get("phone")):
+      user["phone"] | replace("-", "") | replace(" ", "") -> clean_phone
+      user["phone"] = clean_phone
+    
+    # Status normalization
+    user_status = user.get("status", "")
+    user_status | replace("INACTIVE", "inactive") | replace("ACTIVE", "active") -> user["status"]
+    
+    # Data validation
+    if user["status"] in ("active", "inactive"):
+      migrated.append(user)
+      migration_log = migration_log + "✓ Migrated: " + user["id"] + " (" + user["email"] + ")\n"
+    else:
+      errors.append({"id": user["id"], "reason": "Invalid status: " + user["status"]})
+      migration_log = migration_log + "✗ FAILED: " + user["id"] + " - Invalid status\n"
+  else:
+    errors.append({"id": user.get("id", "UNKNOWN"), "reason": "Missing required fields"})
+    migration_log = migration_log + "✗ FAILED: Missing required fields\n"
+
+# Summary statistics
+success_rate = (len(migrated) * 100) / len(users)
+print "✅ Successfully migrated: " + str(len(migrated)) + "/" + str(len(users)) + " (" + str(success_rate) + "%)"
+
+if len(errors) > 0:
+  print "❌ Errors: " + str(len(errors))
+  errors_json = json_dump(errors, indent=2)
+  write ("migration/logs/errors_" + timestamp + ".json") errors_json
+
+# Export migrated data
+csv_write ("migration/migrated_" + timestamp + ".csv") migrated
+print "💾 Data exported to migration/migrated_" + timestamp + ".csv"
+
+# Generate migration report
+report = "Enterprise Data Migration Report\n"
+report = report + "================================\n"
+report = report + "Timestamp: " + timestamp + "\n"
+report = report + "Total Records: " + str(len(users)) + "\n"
+report = report + "Successful: " + str(len(migrated)) + " (" + str(success_rate) + "%)\n"
+report = report + "Failed: " + str(len(errors)) + "\n"
+report = report + "\nMigration Log:\n" + migration_log
+
+write ("migration/logs/report_" + timestamp + ".txt") report
+
+# Create compressed archive of all migration files
+zip_create ("migration_backup_" + timestamp + ".zip") "migration/"
+print "📦 Archive created: migration_backup_" + timestamp + ".zip"
+
+print "✅ Migration complete!"

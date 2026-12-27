@@ -1,0 +1,1 @@
+zip_extract("fixture.zip", "archive-output")

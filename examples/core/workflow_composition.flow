@@ -1,0 +1,11 @@
+# Compose one reusable workflow from a later definition.
+
+workflow label(prefix, value):
+  return prefix + normalize(value)
+
+workflow normalize(value):
+  return value | replace(" ", "-")
+
+result = label(prefix="item:", value="flow core")
+write result to "workflow-output.txt"
+print "Wrote workflow-output.txt"

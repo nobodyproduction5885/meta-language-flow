@@ -1,0 +1,5 @@
+# Preview: execute only with the deterministic fake HTTP client used by tests.
+
+response = http_get("https://preview.invalid/readme")
+write("http-get-text-result.json", json_dump(response))
+print "Wrote http-get-text-result.json"

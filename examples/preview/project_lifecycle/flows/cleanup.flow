@@ -1,0 +1,3 @@
+message = "audit profile selected the cleanup entry"
+write("outputs/audit-output.txt", message)
+print message

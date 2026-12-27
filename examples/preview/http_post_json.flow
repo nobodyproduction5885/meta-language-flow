@@ -1,0 +1,6 @@
+# Preview: execute only with the deterministic fake HTTP client used by tests.
+
+payload = {"name": "Flow", "tier": "preview"}
+response = http_post("https://preview.invalid/api/items", payload, timeout=7)
+write("http-post-json-result.json", json_dump(response))
+print "Wrote http-post-json-result.json"

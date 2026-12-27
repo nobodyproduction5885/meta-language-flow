@@ -1,0 +1,61 @@
+# Error handling example demonstrating Flow's robust error handling
+
+# Define helper functions
+def safe_divide(a, b):
+  if b == 0:
+    return { error: "Division by zero", value: null }
+  return { result: a / b, value: null }
+
+def read_user_config(path):
+  if not exists(path):
+    return { error: "Config file not found", config: null }
+  read path -> content
+  return { config: json_load(content), error: null }
+
+# Try-catch pattern
+safe_result = try_catch(
+  lambda: safe_divide(10, 2),
+  lambda err: { error: err.__class__.__name__, message: str(err) }
+)
+
+# Ignore errors - returns None if error occurs
+result = ignore_error(lambda: read_user_config("missing.json"))
+
+# Safe file operations with error handling
+for filepath in files("*.csv"):
+  result = try_catch(
+    lambda: csv_read(filepath),
+    lambda err: { error: "Failed to read CSV", file: filepath }
+  )
+  
+  if "error" in result:
+    print("Error processing " + filepath + ": " + result["error"])
+    write("error_log.txt", "Failed to process: " + filepath)
+  else:
+    print("Successfully processed " + filepath)
+
+# Safe database operations
+db = db_connect("sqlite:///app.db")
+
+query_result = try_catch(
+  lambda: db_query(db, sql_query("SELECT * FROM users")),
+  lambda err: { error: "Database query failed", details: str(err) }
+)
+
+# Safe HTTP requests
+api_result = try_catch(
+  lambda: http_get("https://api.example.com/status", timeout=5),
+  lambda err: { error: "API unreachable", timeout: true }
+)
+
+# Log all errors
+errors = []
+for item in [safe_result, query_result, api_result]:
+  if "error" in item:
+    errors.append(item)
+
+write("error_report.json", json_dump({
+  total_errors: len(errors),
+  errors: errors,
+  timestamp: sh("date") capture -> r; r["stdout"]
+}))

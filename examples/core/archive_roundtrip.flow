@@ -1,0 +1,11 @@
+# Create and extract a local ZIP archive, then return its restored payload.
+
+workflow archive_roundtrip(source_path, archive_path, restore_path):
+  zip_create(archive_path, source_path)
+  zip_extract(archive_path, restore_path)
+  return read(restore_path + "/payload.txt")
+
+write "archive payload" to "source/payload.txt"
+restored = archive_roundtrip("source", "bundle.zip", "restored")
+write restored to "archive-result.txt"
+print "Wrote archive-result.txt"

@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+
+# The repository-wide ignore file excludes JSON by default. These files are
+# intentional, reviewed source inputs for the isolated editor subproject.
+!package.json
+!package-lock.json
+!tsconfig.json
+!language-configuration.json
+!syntaxes/
+!syntaxes/*.json
+!test/fixtures/
+!test/fixtures/*.json

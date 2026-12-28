@@ -1,24 +1,33 @@
 # Flow
 
-Combine checklist commands with composable data pipelines.
+**Developer tool** · Source under review
 
-## Source overview
+Compose checklist commands and data pipelines in a small Python-based language.
 
-The workspace includes `src/`, `tests/`, `examples/`.
+[Current scope](docs/STATUS.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
 
-See `requirements.txt` for dependencies and toolchain settings.
+## Try a small example
 
-This source snapshot is under review. Some assets, datasets and local configuration may be absent. The checks below cover selected components. Full runtime behavior remains unverified.
+Start with [`examples/core/archive_roundtrip.flow`](examples/core/archive_roundtrip.flow).
 
-## Local data
+Install the built wheel in a disposable environment. From an empty working directory run `python -m flow run <absolute-path-to-archive_roundtrip.flow>` with the actual example path. Expect `Wrote archive-result.txt` and the text `archive payload` in that file. The example also creates a source folder, archive and restore directory. The language and editor extension have distinct validation paths. See the [editor contract](docs/EDITOR_INTEGRATION_CONTRACT.md).
 
-Keep personal workspaces, browser profiles, credentials, backups and exports outside this checkout. Use fictional test inputs. Review changes in a separate copy before sharing. Ignore rules cannot protect tracked files.
+## Scope and data
 
+The Python language package and the editor extension have separate checks. Editor-host acceptance requires a separate isolated editor session.
 
-## Source checks
+Use fictional inputs in a separate workspace. Keep credentials, personal data, exports and backups outside the checkout.
 
-- Build the Python wheel with python -m build --wheel.
+## Check the source
+
+Use a dedicated Python environment that meets the [project requirements](pyproject.toml). Install the Python `build` frontend in that environment before building a wheel. Start in a clean checkout at the repository root.
+
+```sh
+python -m build --wheel
+```
+
+These checks cover selected components. See [validation boundaries](docs/STATUS.md) before using the results to assess a release.
 
 ## License
 
-Source-available evaluation. See the root license file for the applicable terms. Third-party material retains its own terms.
+[Source-available evaluation](LICENSE) applies to the original project material. Third-party components retain their own terms.
